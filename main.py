@@ -808,17 +808,24 @@ elif page == "📈 Forecast Dashboard":
 
     if st.button("Generate Forecast"):
 
-        # Average Daily Sales
-        avg_sales = daily_sales["TotalAmount"].mean()
+        last_sales = daily_sales["TotalAmount"].iloc[-1]
+
+        predictions = []
+
+
 
         future_dates = pd.date_range(
             start=daily_sales["InvoiceDate"].max() + pd.Timedelta(days=1),
             periods=future_days
         )
 
+        for i in range(future_days):
+            growth = 1 + (0.01 * (i + 1))  # 1% increase each day
+            predictions.append(last_sales * growth)
+
         forecast_df = pd.DataFrame({
             "Date": future_dates,
-            "Predicted Sales": [avg_sales] * future_days
+            "Predicted Sales": predictions
         })
 
         st.success("Forecast Generated Successfully")

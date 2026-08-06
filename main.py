@@ -775,11 +775,9 @@ elif page == "👥 Customer Dashboard":
 elif page == "📈 Forecast Dashboard":
 
     st.title("📈 Demand Forecast Dashboard")
-    st.markdown("Predict future sales using the trained forecasting model.")
+    st.write("Forecast future sales based on historical average sales.")
 
-    st.markdown("---")
-
-    # Daily Sales Data
+    # Daily Sales
     daily_sales = (
         df.groupby("InvoiceDate")["TotalAmount"]
         .sum()
@@ -788,130 +786,91 @@ elif page == "📈 Forecast Dashboard":
     )
 
     # Historical Sales Chart
-    st.subheader("📊 Historical Sales")
-
     fig = px.line(
         daily_sales,
         x="InvoiceDate",
         y="TotalAmount",
-        title="Historical Daily Sales"
+        title="Historical Sales Trend",
+        markers=True
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("---")
 
-    # Forecast Input
-    st.subheader("🔮 Future Sales Prediction")
-
+    # Forecast Days
     future_days = st.slider(
-        "Select Number of Days",
-        min_value=1,
-        max_value=30,
-        value=7
+        "Select Forecast Days",
+        1,
+        30,
+        7
     )
 
-    if st.button("Predict Forecast"):
+    if st.button("Generate Forecast"):
 
-        if forecast_model is not None:
+        # Average Daily Sales
+        avg_sales = daily_sales["TotalAmount"].mean()
 
-            try:
+        future_dates = pd.date_range(
+            start=daily_sales["InvoiceDate"].max() + pd.Timedelta(days=1),
+            periods=future_days
+        )
 
-                predictions = []
+        forecast_df = pd.DataFrame({
+            "Date": future_dates,
+            "Predicted Sales": [avg_sales] * future_days
+        })
 
-                last_day = len(daily_sales)
+        st.success("Forecast Generated Successfully")
 
-                for i in range(future_days):
+        st.dataframe(forecast_df, use_container_width=True)
 
-                    pred = forecast_model.predict([[last_day + i]])[0]
+        # Forecast Graph
+        fig = go.Figure()
 
-                    predictions.append(pred)
+        fig.add_trace(go.Scatter(
+            x=daily_sales["InvoiceDate"],
+            y=daily_sales["TotalAmount"],
+            mode="lines",
+            name="Historical Sales"
+        ))
 
-                future_dates = pd.date_range(
-                    start=daily_sales["InvoiceDate"].max() + pd.Timedelta(days=1),
-                    periods=future_days
-                )
+        fig.add_trace(go.Scatter(
+            x=forecast_df["Date"],
+            y=forecast_df["Predicted Sales"],
+            mode="lines+markers",
+            name="Forecast"
+        ))
 
-                forecast_df = pd.DataFrame({
-                    "Date": future_dates,
-                    "Predicted Sales": predictions
-                })
+        fig.update_layout(
+            title="Historical vs Forecast Sales",
+            xaxis_title="Date",
+            yaxis_title="Sales"
+        )
 
-                st.success("Forecast generated successfully!")
+        st.plotly_chart(fig, use_container_width=True)
 
-                st.dataframe(
-                    forecast_df,
-                    use_container_width=True
-                )
+        csv = forecast_df.to_csv(index=False).encode("utf-8")
 
-                fig = go.Figure()
-
-                fig.add_trace(
-                    go.Scatter(
-                        x=daily_sales["InvoiceDate"],
-                        y=daily_sales["TotalAmount"],
-                        mode="lines",
-                        name="Historical Sales"
-                    )
-                )
-
-                fig.add_trace(
-                    go.Scatter(
-                        x=forecast_df["Date"],
-                        y=forecast_df["Predicted Sales"],
-                        mode="lines+markers",
-                        name="Forecast"
-                    )
-                )
-
-                fig.update_layout(
-                    title="Historical vs Forecast Sales",
-                    xaxis_title="Date",
-                    yaxis_title="Sales"
-                )
-
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True
-                )
-
-                csv = forecast_df.to_csv(index=False).encode("utf-8")
-
-                st.download_button(
-                    "📥 Download Forecast",
-                    csv,
-                    "forecast.csv",
-                    "text/csv"
-                )
-
-            except Exception as e:
-
-                st.error(
-                    "Forecast model loaded successfully, but its input format doesn't match this dashboard."
-                )
-
-                st.code(str(e))
-
-        else:
-
-            st.error("Forecast model not loaded.")
+        st.download_button(
+            "📥 Download Forecast",
+            csv,
+            "forecast.csv",
+            "text/csv"
+        )
 
     st.markdown("---")
 
-    st.subheader("📌 Forecast Insights")
-
     st.info("""
-    • Forecast future demand
+    ### Forecast Insights
 
-    • Assist inventory planning
+    • Estimated future sales
 
-    • Prevent stock shortages
+    • Helps inventory planning
 
-    • Reduce overstocking
+    • Reduces stock shortage
 
-    • Improve purchasing decisions
-
-    • Support business growth
+    • Supports business decision making
     """)
 # ==========================================
 # INVENTORY DASHBOARD
